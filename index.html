@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<title>Find Differences</title>		
+		<script src="phaser.min.js"></script>
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+	
+	</head>
+	<body style="background-color: black; margin: 0; padding: 0;">
+		<div id="container" style="position: fixed; left: 0; top: 0; right: 0; bottom: 0;"></div>
+		
+		<script>
+			
+			var refWidth = 1280;
+			var refHeight = 720;
+			var gameengine;
+			var gambar;
+			var tombolperbedaan = [];
+			var sudahditemukan = [];
+			var salahbenar = [];
+			var skor = 0;
+			var teksskor;
+			var timerlimit = 60;
+			var timer;
+			var points = 10;
+			var penaltysec = 5;
+			var showresult = false;
+			
+			var timerbarbg;
+			var timerbar;
+			var timerbarmask;
+			var timerbarval;
+			
+			var currentlevel = 0;
+			
+			var tid = 0;
+			
+			var levels = [
+				[ //level 1
+					{ //gambar 1
+						"gambar" : "1", 
+						"jawaban" : [
+							{ "x" : 713, "y" : 265, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 891, "y" : 367, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 930, "y" : 565, "sx" : 4, "sy" : 1.5, }, 
+						],
+					},
+					{ //gambar 2
+						"gambar" : "2", 
+						"jawaban" : [
+							{ "x" : 839, "y" : 276, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 815, "y" : 450, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 947, "y" : 417, "sx" : 1, "sy" : 1, }, 
+						],
+					},
+				],
+				[ //level2
+					{ //gambar 1
+						"gambar" : "3", 
+						"jawaban" : [
+							{ "x" : 835, "y" : 195, "sx" : 1, "sy" : 2, }, 
+							{ "x" : 925, "y" : 225, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 860, "y" : 410, "sx" : 2.5, "sy" : 2, }, 
+							{ "x" : 1060, "y" : 356, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 822, "y" : 570, "sx" : 1.5, "sy" : 1.5, }, 
+						],
+					},
+					{ //gambar 2
+						"gambar" : "4", 
+						"jawaban" : [
+							{ "x" : 680, "y" : 300, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 995, "y" : 325, "sx" : 0.5, "sy" : 0.5, }, 
+							{ "x" : 961, "y" : 460, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 825, "y" : 477, "sx" : 0.6, "sy" : 0.6, }, 
+							{ "x" : 783, "y" : 555, "sx" : 1, "sy" : 1, }, 
+						],
+					},
+					{ //gambar 3
+						"gambar" : "5", 
+						"jawaban" : [
+							{ "x" : 1090, "y" : 206, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 1067, "y" : 346, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 1037, "y" : 372, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 888, "y" : 515, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 730, "y" : 495, "sx" : 1, "sy" : 1, }, 
+						],
+					},
+				],
+				[ //level 3
+					{ //gambar 1
+						"gambar" : "6", 
+						"jawaban" : [
+							{ "x" : 815, "y" : 331, "sx" : 1.5, "sy" : 1, }, 
+							{ "x" : 775, "y" : 451, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 951, "y" : 491, "sx" : 2, "sy" : 1, }, 
+							{ "x" : 1060, "y" : 455, "sx" : 1.7, "sy" : 1, }, 
+							{ "x" : 853, "y" : 555, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 1027, "y" : 573, "sx" : 1, "sy" : 1, }, 
+							{ "x" : 858, "y" : 590, "sx" : 0.5, "sy" : 0.5, }, 
+						],
+					},
+					{ //gambar 2
+						"gambar" : "7", 
+						"jawaban" : [
+							{ "x" : 715, "y" : 300, "sx" : 1.5, "sy" : 1.5, }, 
+							{ "x" : 976, "y" : 275, "sx" : 0.5, "sy" : 0.5, }, 
+							{ "x" : 1052, "y" : 294, "sx" : 0.5, "sy" : 0.5, }, 
+							{ "x" : 1007, "y" : 390, "sx" : 0.5, "sy" : 0.5, }, 
+							{ "x" : 978, "y" : 413, "sx" : 0.5, "sy" : 0.5, }, 
+							{ "x" : 1023, "y" : 462, "sx" : 0.5, "sy" : 0.5, }, 
+							{ "x" : 790, "y" : 474, "sx" : 0.5, "sy" : 0.5, }, 
+						],
+					},
+				],
+			];
+			
+			
+
+			var config = {
+				type: Phaser.AUTO,
+				backgroundColor: 'black',
+				scale: {
+					mode: Phaser.Scale.FIT,
+					autoCenter: Phaser.Scale.CENTER_BOTH,
+					_parent: 'container',
+					width: refWidth,
+					height: refHeight
+				},
+				scene: {
+					preload: preload,
+					create: create
+				}
+			};
+
+
+			var game = new Phaser.Game(config);
+
+			function preload ()
+			{
+
+				this.load.image('tombol', 'tombol.jpg');
+				this.load.image('benar', 'benar.png');
+				this.load.image('salah', 'salah.png');
+				this.load.image('bar', 'bar.png');
+				this.load.image('barbg', 'barbg.png');
+				
+			}
+
+			function create ()
+			{
+			
+				gameengine = this;
+				
+				timer = timerlimit;
+				timerbarval = timerlimit;
+				
+				timerbarmask = this.add.image(129, 650, 'bar').setOrigin(0, 0.5);
+				timerbarbg = this.add.image(129, 650, 'barbg').setOrigin(0, 0.5);
+				
+				
+				teksskor = this.add.text(1150, 650, "", { font : "30px Anton", color : "white" });
+				teksskor.setOrigin(1, 0.5);
+				
+				
+				timerbar = this.add.image(129, 650, 'bar').setOrigin(0, 0.5);
+				timerbar.mask = new Phaser.Display.Masks.BitmapMask(this, timerbarmask);
+				
+				
+				
+				initLevel();
+				
+			}
+			
+			var gloadid = 0;
+			var suckerTimeout;
+			function initLevel(){
+
+				var randomlevelimage = Phaser.Math.Between(0, levels[currentlevel].length-1);
+				gameengine.load.image('gambar' +levels[currentlevel][randomlevelimage].gambar, 'gambar' +levels[currentlevel][randomlevelimage].gambar+ '.png');
+				gameengine.load.on("filecomplete", function(key, type, texture){
+					
+					clearTimeout(suckerTimeout);
+					suckerTimeout = setTimeout(function(){
+						
+						console.log("Preloading " + gloadid + " : gambar" +levels[currentlevel][randomlevelimage].gambar);
+						gloadid++;
+						
+						gambar = gameengine.add.image(refWidth/2, refHeight/2, 'gambar' +levels[currentlevel][randomlevelimage].gambar).setOrigin(0.5).setInteractive();
+						gambar.on("pointerdown", function(){
+							//alert("Salah!");
+							tampilkanTanda("salah");
+							teksskor.text = skor + " Pts";
+							timerbar.x -= (900/timerbarval) * penaltysec;
+							timer -= penaltysec;
+						});
+						
+						var jwbn = levels[currentlevel][randomlevelimage].jawaban;
+						for(var i = 0; i < jwbn.length; i++){
+							buatTombolSepasang(jwbn[i].x, jwbn[i].y, jwbn[i].sx, jwbn[i].sy);
+						}
+						
+					},500);
+					
+					
+				});
+				gameengine.load.start();
+				waktuBerkurang();
+
+			}
+			
+			var timertimeout;
+			function waktuBerkurang(){
+				//console.log("Timer: " + timer);
+				clearTimeout(timertimeout);
+				timertimeout = setTimeout(function(){
+					if(timer > 0){
+						timer--;
+						waktuBerkurang();
+						timerbar.x -= 900/timerbarval;
+						teksskor.text = skor + " Pts";
+					}else{
+						
+						//clear all game images (gambar and tombols)
+						gambar.destroy();
+						for(var i = 0; i < tombolperbedaan.length; i++){
+							tombolperbedaan[i].kanan.destroy();
+							tombolperbedaan[i].kiri.destroy();
+						}
+						//clear salah benar
+						for(var i = 0; i < salahbenar.length; i++){
+							salahbenar[i].destroy();
+						}
+						salahbenar = [];
+						tombolperbedaan = [];
+						sudahditemukan = [];
+						
+					
+						if(currentlevel < levels.length-1){
+							timer = timerlimit;
+							timerbar.x = 129;
+							currentlevel++;
+							initLevel();
+						}else{
+							alert("Game Over! Waktunya habis.");
+						}
+					}
+				}, 1000);
+				
+			}
+			
+			function buatTombol(x, y, sx, sy){
+				var tombol = gameengine.add.image(x, y, 'tombol').setOrigin(0.5).setInteractive();
+				if(!showresult)
+					tombol.setAlpha(0.0001);
+				tombol.setScale(sx, sy);
+				tombol.on("pointerdown", function(){
+					//alert("Benar! ID Tombol: " + this.tid);
+					if(!cekApakahSudahDitemukan(this.tid)){
+						sudahditemukan.push(this.tid);
+						tampilkanTanda("benar", gameengine);
+						//console.log("Ya, kamu menemukan perbedaan baru.");
+						skor += points;
+						teksskor.text = skor + " Pts";
+					}else{
+						//console.log("Ternyata kamu sudah menemukan perbedaan ini.");
+					}
+					
+				});
+				tombol.tid = tid;
+				return tombol;
+			}
+			
+			function tampilkanTanda(namagambar){
+				var pointer = gameengine.input.activePointer;
+				//console.log("Posisi mouse x: " + pointer.worldX);				
+				var posisix = pointer.worldX;
+				var gambar1 = gameengine.add.image(posisix, pointer.worldY, namagambar).setOrigin(0.5);
+				if(posisix > refWidth/2)
+					posisix -= 514;
+				else
+					posisix += 514;
+				var gambar2 = gameengine.add.image(posisix, pointer.worldY, namagambar).setOrigin(0.5);
+				salahbenar.push(gambar1);
+				salahbenar.push(gambar2);
+				
+			}
+			
+			function buatTombolSepasang(x, y, sx, sy){
+				tombolperbedaan.push({ 
+					"kanan" : buatTombol(x, y, sx, sy), 
+					"kiri" : buatTombol(x-514, y, sx, sy)
+				});
+				
+				tid++;
+			}
+			
+			function cekApakahSudahDitemukan(idtombol){
+				for(var i = 0; i < sudahditemukan.length; i++){
+					if(sudahditemukan[i] == idtombol){
+						return true;
+					}
+				}
+				
+				return false;
+			}
+
+		</script>
+	</body>
+</html>
